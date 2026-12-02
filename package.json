@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test",
     "build": "tsc",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "test:package": "node scripts/smoke-package.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

@@ -71,4 +71,7 @@ npm run typecheck
 npm test
 npm run build
 npm pack --dry-run
+npm run test:package
 ```
+
+The package smoke test builds and packs the project, installs the tarball offline into a temporary npm project, and verifies that CommonJS, ESM, and TypeScript consumers can use the public API. The same command runs on Linux and Windows.
