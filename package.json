@@ -27,7 +27,7 @@
     "test:package": "node scripts/smoke-package.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "eslint": "9.39.5",
     "fast-check": "4.11.0",
     "jsqr": "1.4.0",
