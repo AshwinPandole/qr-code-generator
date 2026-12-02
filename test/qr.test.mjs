@@ -16,7 +16,7 @@ function assertRoundTrip(payload, encodeOptions, renderOptions) {
   assert.ok(decoded, 'The PNG should contain a decodable QR code');
   assert.equal(decoded.data, payload);
   assert.deepEqual(decoded.binaryData, Array.from(Buffer.from(payload, 'utf8')));
-  return { matrix, png };
+  return { matrix, png, decoded };
 }
 
 function assertQrError(action, code, excludedText) {
@@ -117,4 +117,42 @@ test('round-trips bounded Unicode strings and all correction levels with a fixed
     ),
     { seed: 20261202, numRuns: 60 },
   );
+});
+
+test('decodes PNGs for every QR Model 2 version at level M', () => {
+  // First payload size for each version, derived from ISO/IEC 18004 data capacities.
+  const firstSizes = [
+    1, 14, 26, 42, 62, 84, 106, 122, 152, 180,
+    213, 251, 287, 331, 362, 412, 450, 504, 560, 624,
+    666, 711, 779, 857, 911, 997, 1059, 1125, 1190, 1264,
+    1370, 1452, 1538, 1628, 1722, 1809, 1911, 1989, 2099, 2213,
+  ];
+  const pattern = 'https://example.test/1234567890?id=example&lang=en|';
+  for (const [index, size] of firstSizes.entries()) {
+    const payload = pattern.repeat(Math.ceil(size / pattern.length)).slice(0, size);
+    const { matrix, decoded } = assertRoundTrip(payload, undefined, { scale: 4 });
+    assert.equal(matrix.length, 21 + 4 * index);
+    assert.equal(decoded.version, index + 1);
+  }
+});
+
+test('corrects a damaged data module in the rendered PNG', () => {
+  const matrix = encodeQr('fix me', { errorCorrection: 'H' }).map((row) => [...row]);
+  const last = matrix.length - 1;
+  matrix[last][last] = !matrix[last][last];
+  const png = PNG.sync.read(Buffer.from(renderPng(matrix)));
+  const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height, {
+    inversionAttempts: 'dontInvert',
+  });
+  assert.equal(decoded?.data, 'fix me');
+});
+
+test('writes packed one-bit grayscale PNGs', () => {
+  const bytes = Buffer.from(renderPng(encodeQr('x'), { scale: 1 }));
+  assert.equal(bytes.toString('ascii', 12, 16), 'IHDR');
+  assert.equal(bytes[24], 1);
+  assert.equal(bytes[25], 0);
+  const png = PNG.sync.read(bytes);
+  assert.equal(png.width, 29);
+  assert.equal(png.height, 29);
 });

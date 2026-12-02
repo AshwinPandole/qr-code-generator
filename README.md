@@ -1,6 +1,6 @@
 # Headless QR Generator
 
-Production candidate `0.1.0-rc.1` for Node.js 22 and newer. The package exposes synchronous functions and TypeScript declarations. It supports CommonJS `require` and Node.js named ESM imports.
+Production candidate `0.1.0-rc.2` for Node.js 22 and newer. The package exposes synchronous functions and TypeScript declarations. It supports CommonJS `require` and Node.js named ESM imports.
 
 ```ts
 import { encodeQr, renderPng } from 'headless-qr-generator';
@@ -39,7 +39,7 @@ The side length in pixels is `(matrix.length + 2 * quietZone) * scale`. The imag
 
 ### Errors
 
-Both functions accept plain options objects with the documented keys. Omitted options and `undefined` fields use defaults. For expected failures, catch `QrError` and branch on `error.code`. Error messages contain no input text or upstream exception details.
+Both functions accept plain options objects with the documented keys. Omitted options and `undefined` fields use defaults. For expected failures, catch `QrError` and branch on `error.code`. Error messages contain no input text or internal exception details.
 
 | Code | Meaning |
 | --- | --- |
@@ -48,16 +48,19 @@ Both functions accept plain options objects with the documented keys. Omitted op
 | `INVALID_OPTIONS` | Invalid options object, unknown option, or unsupported value |
 | `INVALID_MATRIX` | Matrix has invalid dimensions, rows, or cells |
 | `IMAGE_TOO_LARGE` | Requested PNG exceeds the pixel limit |
-| `ENCODE_FAILED` | Upstream QR generation failed |
-| `RENDER_FAILED` | Upstream PNG generation failed |
+| `ENCODE_FAILED` | QR generation failed internally |
+| `RENDER_FAILED` | PNG generation failed internally |
 
-## Dependency choice
+## Implementation
 
-[`lean-qr` 2.7.4](https://www.npmjs.com/package/lean-qr/v/2.7.4) was published to npm on 7 September 2026 and was the registry's latest release at review. The npm package is MIT-licensed and declares zero runtime, peer, or optional dependencies. The runtime tree therefore contains only this direct dependency. The lockfile records the exact tarball and its integrity. See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for the upstream licence.
+The QR encoder and PNG renderer live in this project. The package has zero npm runtime dependencies. Node's built-in `node:zlib` compresses the PNG scanlines.
 
-The adapter uses the package's public `generate`, `mode`, and `correction` exports and copies the result through its `size` and `get(x, y)` interface. PNG rendering uses the public `lean-qr/extras/node_export` entry point. The public types and methods are independent of upstream types.
+The encoder uses QR Model 2. It builds and interleaves Reed–Solomon blocks, places function patterns and data, and scores all eight data masks. It supports one UTF-8 byte-mode segment per symbol. Numeric, alphanumeric, and mixed-mode optimization are outside this release. The version and block parameters follow ISO/IEC 18004:2015 Table 9 and Annex E. [QR Code specification](https://www.iso.org/standard/62021.html)
 
-`pngjs` parses actual PNG bytes and `jsQR` independently decodes their pixels in tests. `fast-check` exercises 60 bounded Unicode cases with seed `20261202`. These dependencies are development-only.
+The renderer writes packed one-bit grayscale PNGs with checksummed chunks. [PNG specification](https://www.w3.org/TR/png-3/)
+
+`pngjs` parses actual PNG bytes and `jsQR` independently decodes their pixels in tests. Coverage includes all 40 symbol versions, every correction level, and recovery from a damaged data module. `fast-check` exercises 60 bounded Unicode cases with seed `20261202`. These dependencies are development-only.
+
 
 ## Local checks
 

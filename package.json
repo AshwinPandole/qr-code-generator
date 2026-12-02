@@ -1,6 +1,6 @@
 {
   "name": "headless-qr-generator",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0-rc.2",
   "description": "Headless QR matrix generation and PNG rendering for Node.js",
   "license": "UNLICENSED",
   "type": "commonjs",
@@ -13,8 +13,7 @@
     }
   },
   "files": [
-    "dist",
-    "THIRD_PARTY_NOTICES.txt"
+    "dist"
   ],
   "engines": {
     "node": ">=22"
@@ -25,9 +24,6 @@
     "test": "npm run build && node --test",
     "build": "tsc",
     "prepack": "npm run build"
-  },
-  "dependencies": {
-    "lean-qr": "2.7.4"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

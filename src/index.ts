@@ -1,4 +1,6 @@
-import { encodeModules, encodePng } from './lean-qr-adapter.js';
+import { encodePng } from './png.js';
+import { maxPayloadBytes } from './qr-codewords.js';
+import { encodeModules } from './qr-encoder.js';
 
 export type ErrorCorrection = 'L' | 'M' | 'Q' | 'H';
 export type QrMatrix = readonly (readonly boolean[])[];
@@ -31,14 +33,6 @@ export class QrError extends Error {
   }
 }
 
-// Version 40 byte-mode capacities with the 12-bit UTF-8 ECI header.
-const byteLimits: Readonly<Record<ErrorCorrection, number>> = {
-  L: 2952,
-  M: 2330,
-  Q: 1662,
-  H: 1272,
-};
-
 function readOptions(options: unknown, keys: readonly string[]): Record<string, unknown> {
   if (options === undefined) return {};
   if (options === null || typeof options !== 'object') throw new QrError('INVALID_OPTIONS');
@@ -65,7 +59,7 @@ export function encodeQr(payload: string, options?: EncodeQrOptions): QrMatrix {
   }
 
   if (typeof payload !== 'string' || payload.length === 0) throw new QrError('INVALID_PAYLOAD');
-  const limit = byteLimits[errorCorrection];
+  const limit = maxPayloadBytes(errorCorrection);
   // UTF-8 requires at least as many bytes as the number of UTF-16 code units.
   if (payload.length > limit) throw new QrError('PAYLOAD_TOO_LARGE');
   if (!payload.isWellFormed()) throw new QrError('INVALID_PAYLOAD');
